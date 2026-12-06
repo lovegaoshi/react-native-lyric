@@ -5,6 +5,7 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import Animated, {
   useAnimatedStyle,
   withTiming,
+  useSharedValue,
 } from "react-native-reanimated";
 
 import { LrcLine, calcKaraokePercentage } from "../constant";
@@ -40,6 +41,7 @@ export const RealKaraokeLrcLine = ({
   const [karaokeWidths, setKaraokeWidths] = useState<Array<number | undefined>>(
     [],
   );
+  const scale = useSharedValue(1);
 
   const lrcProps = {
     lineHeight,
@@ -53,14 +55,16 @@ export const RealKaraokeLrcLine = ({
   };
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scale: withTiming((activeFontSize ?? 1.1) / (fontSize ?? 1), {
-          duration: 200,
-        }),
-      },
-    ],
+    transform: [{ scale: scale.value }],
   }));
+
+  // HACK: since karaoke line is only rendered when active, its appropriate to activate the animate
+  // scale effect on render
+  React.useEffect(() => {
+    scale.value = withTiming((activeFontSize ?? 1.1) / (fontSize ?? 1), {
+      duration: 200,
+    });
+  }, []);
 
   return (
     <Animated.View
