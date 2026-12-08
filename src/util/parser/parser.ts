@@ -1,9 +1,13 @@
-import { Source } from "./parseHelper";
 import parseLrc from "./parseLrc";
 import parseKrc from "./parseKrc";
 import parseQrc from "./parseQrc";
 import parseYrc from "./parseYrc";
 import parseYTxml from "./parseYTxml";
+import type { LrcLine } from "../../constant";
+import { Source } from "./parseHelper";
+import { stringifyTTML } from "./parseTTML";
+
+export type { LrcLine };
 
 export default (lrc: string, showUnformatted = true, source?: Source) => {
   const parse = () => {
@@ -33,3 +37,5 @@ export default (lrc: string, showUnformatted = true, source?: Source) => {
   };
   return parse().filter((v) => v.content.trim() !== "");
 };
+
+export { stringifyTTML };

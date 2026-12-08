@@ -23,10 +23,12 @@ export default (lrc: string, showUnformatted = true): LrcLine[] => {
       ) as string[];
       lrcLineList.push({
         id: getRandomString(),
+        // The fraction is in centiseconds (or finer), not milliseconds:
+        // ".43" means 430ms and ".5" means 500ms. Pad/truncate to 3 digits.
         millisecond:
           Number.parseInt(minute, 10) * 60 * 1000 +
           Number.parseInt(second, 10) * 1000 +
-          Number.parseInt(millisecond, 10),
+          Number.parseInt(`${millisecond}000`.slice(0, 3), 10),
         content,
       });
     }
