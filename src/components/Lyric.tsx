@@ -32,8 +32,13 @@ import {
 import { RealKaraokeLrcLine } from "./KLrcLine";
 import { FakeKaraokeLrcLine } from "./FakeKLrcLine";
 import type { LrcCommonProps } from "./LrcProps";
+import SpringLyric from "./SpringLyric";
 
 interface Props extends LrcCommonProps {
+  /** enable Apple-Music-like spring scrolling motion */
+  spring?: boolean;
+  /** when using spring mode: allow manual scrolling (default: true) */
+  scrollEnabled?: boolean;
   /** lrc string */
   lrc: string;
   /** lrc line render */
@@ -78,6 +83,8 @@ interface LrcProps {
 // @ts-expect-error
 const Lrc = React.forwardRef<LrcProps, Props>(function Lrc(
   {
+    spring = false,
+    scrollEnabled = true,
     lrc,
     lineRenderer = DefaultLineRenderer,
     currentTime = 0,
@@ -105,6 +112,38 @@ const Lrc = React.forwardRef<LrcProps, Props>(function Lrc(
   }: Props,
   ref,
 ) {
+  if (spring) {
+    return (
+      <SpringLyric
+        ref={ref as any}
+        scrollEnabled={scrollEnabled}
+        lrc={lrc}
+        lineRenderer={lineRenderer}
+        currentTime={currentTime}
+        autoScroll={autoScroll}
+        autoScrollAfterUserScroll={autoScrollAfterUserScroll}
+        onCurrentLineChange={onCurrentLineChange}
+        style={style}
+        height={height}
+        lineHeight={lineHeight}
+        activeLineHeight={activeLineHeight}
+        showUnformatted={showUnformatted}
+        onPress={onPress}
+        onLinePress={onLinePress}
+        karaokeOnColor={karaokeOnColor}
+        karaokeOffColor={karaokeOffColor}
+        karaokeMode={karaokeMode}
+        fontScale={fontScale}
+        align={align}
+        fontSize={fontSize}
+        activeFontSize={activeFontSize}
+        lapsedAsActiveColor={lapsedAsActiveColor}
+        scrollToViewPosition={scrollToViewPosition}
+        lyricPaddingHorizontal={lyricPaddingHorizontal}
+        {...props}
+      />
+    );
+  }
   lineHeight *= fontScale;
   activeLineHeight *= fontScale;
   fontSize *= fontScale;
