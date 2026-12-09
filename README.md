@@ -49,6 +49,29 @@ export default Lyric;
 // ...
 
 ```
+### TTML / `@applemusic-like-lyrics/lyric` conversion
+
+Parsed `LrcLine[]` can be converted for
+[`@applemusic-like-lyrics/lyric`](https://github.com/amll-dev/applemusic-like-lyrics)
+in two equivalent ways (shared line sorting/end-time inference):
+
+```js
+import { parser, parse2TTML, toAmllLyricLines } from 'react-native-lyric';
+
+const lrcLines = parser(lrc);
+
+parse2TTML(lrcLines); // TTML XML string for AMLL's parseTTML
+// (stringifyTTML is kept as a deprecated alias of parse2TTML)
+
+toAmllLyricLines(lrcLines); // AMLL LyricLine[] directly, no XML/DOMParser needed
+```
+
+`toAmllLyricLines` preserves per-word `karaokeLines` timing as AMLL
+`words[]`; for plain lines its output deep-equals AMLL `parseLrc`
+output for the same source. The TTML round-trip collapses whitespace
+and drops word timing. Its return type `AmllLyricLine` is
+structurally identical to AMLL's `LyricLine`.
+
 ### `lyric` Props
 
 | prop                      | description                                                                          | type                                                                                                             | default                                                                                                                          |
