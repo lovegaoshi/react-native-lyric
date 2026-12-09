@@ -23,7 +23,6 @@ import {
   AUTO_SCROLL_AFTER_USER_SCROLL,
   KaraokeMode,
 } from "../constant";
-import useLrc from "../util/useLrc";
 import useCurrentIndex from "./useCurrentIndex";
 import {
   DefaultLineRenderer,
@@ -60,7 +59,6 @@ interface Props extends LrcCommonProps {
   height: number;
   lineHeight: number;
   activeLineHeight: number;
-  showUnformatted?: boolean;
   onPress?: () => void;
   onLinePress?: (l: LrcLine) => void;
   karaokeOnColor?: string;
@@ -69,6 +67,7 @@ interface Props extends LrcCommonProps {
   lapsedAsActiveColor?: boolean;
   scrollToViewPosition?: number;
   lyricPaddingHorizontal?: number;
+  lrcLineList: LrcLine[];
   [key: string]: any;
 }
 
@@ -91,7 +90,6 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
     onCurrentLineChange,
     height = 500,
     style,
-    showUnformatted = true,
     onPress,
     onLinePress,
     karaokeOffColor = "gray",
@@ -106,6 +104,7 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
     lapsedAsActiveColor,
     scrollToViewPosition = 0.5,
     lyricPaddingHorizontal,
+    lrcLineList,
     ...props
   }: Props,
   ref,
@@ -114,7 +113,6 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
   activeLineHeight *= fontScale;
   fontSize *= fontScale;
   activeFontSize *= fontScale;
-  const lrcLineList = useLrc(lrc, showUnformatted);
   const [rendered, setRendered] = useState(false);
 
   const currentIndex = useCurrentIndex({ lrcLineList, currentTime });

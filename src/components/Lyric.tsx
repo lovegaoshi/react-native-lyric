@@ -112,7 +112,11 @@ const Lrc = React.forwardRef<LrcProps, Props>(function Lrc(
   }: Props,
   ref,
 ) {
-  if (spring) {
+  
+  const lrcLineList = useLrc(lrc, showUnformatted);
+  const springEnabled = lrcLineList.length > 400 ? false : spring;
+
+  if (springEnabled) {
     return (
       <SpringLyric
         ref={ref as any}
@@ -140,16 +144,17 @@ const Lrc = React.forwardRef<LrcProps, Props>(function Lrc(
         lapsedAsActiveColor={lapsedAsActiveColor}
         scrollToViewPosition={scrollToViewPosition}
         lyricPaddingHorizontal={lyricPaddingHorizontal}
+        lrcLineList={lrcLineList}
         {...props}
       />
     );
   }
+
   lineHeight *= fontScale;
   activeLineHeight *= fontScale;
   fontSize *= fontScale;
   activeFontSize *= fontScale;
   const lrcRef = useRef<LegendListRef>(null);
-  const lrcLineList = useLrc(lrc, showUnformatted);
   const lrcHeights = useRef<number[]>([]);
   const [scrollViewHeight, setScrollViewHeight] = useState(0);
   const [rendered, setRendered] = useState(false);
