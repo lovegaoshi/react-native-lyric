@@ -131,7 +131,6 @@ const Lrc = React.forwardRef<LrcProps, Props>(function Lrc(
         height={height}
         lineHeight={lineHeight}
         activeLineHeight={activeLineHeight}
-        showUnformatted={showUnformatted}
         onPress={onPress}
         onLinePress={onLinePress}
         karaokeOnColor={karaokeOnColor}
