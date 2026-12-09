@@ -516,64 +516,67 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
   return (
     <Animated.View style={animatedStyle}>
       <View style={[{ height, overflow: "hidden" }, style]}>
-        {/* Visual spring-positioned lines */}
-        <View
-          pointerEvents="none"
-          style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, overflow: "hidden" }}
-        >
-          {/* Static, untransformed measurement layer (stable heights, no feedback loop). */}
+        {/* Inner content box respects padding from `style` (absolute children fill this box). */}
+        <View style={{ flex: 1 }}>
+          {/* Visual spring-positioned lines */}
           <View
             pointerEvents="none"
-            accessible={false}
-            importantForAccessibility="no-hide-descendants"
-            style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: 0 }}
+            style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, overflow: "hidden" }}
           >
-            {lrcLineList.map((l, i) => (
-              <View
-                key={`${l.id}.measure`}
-                onLayout={(e) => onLineLayout(i, e.nativeEvent.layout.height)}
+            {/* Static, untransformed measurement layer (stable heights, no feedback loop). */}
+            <View
+              pointerEvents="none"
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+              style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: 0 }}
+            >
+              {lrcLineList.map((l, i) => (
+                <View
+                  key={`${l.id}.measure`}
+                  onLayout={(e) => onLineLayout(i, e.nativeEvent.layout.height)}
+                >
+                  {renderMeasureContent(l, i)}
+                </View>
+              ))}
+            </View>
+
+            {visibleItems.map(({ l, i, y }) => (
+              <SpringLine
+                key={l.id}
+                index={i}
+                targetY={y}
+                slotH={getHeight(i)}
+                currentIndex={currentIndex}
+                isSeeking={snap}
+                motionKey={motionKey}
+                snapKey={snapKey}
+                springConfig={springConfig}
               >
-                {renderMeasureContent(l, i)}
-              </View>
+                {renderLineContent(l, i)}
+              </SpringLine>
             ))}
           </View>
 
-          {visibleItems.map(({ l, i, y }) => (
-            <SpringLine
-              key={l.id}
-              index={i}
-              targetY={y}
-              slotH={getHeight(i)}
-              currentIndex={currentIndex}
-              isSeeking={snap}
-              motionKey={motionKey}
-              snapKey={snapKey}
-              springConfig={springConfig}
-            >
-              {renderLineContent(l, i)}
-            </SpringLine>
-          ))}
+          {/* Transparent ScrollView on top captures manual scroll gestures */}
+          <ScrollView
+            ref={scrollRef}
+            scrollEnabled={scrollEnabled}
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScrollBeginDrag={onScrollBeginDrag}
+            onScroll={onScroll}
+            onScrollEndDrag={onScrollEndDrag}
+            onMomentumScrollBegin={onMomentumScrollBegin}
+            onMomentumScrollEnd={onMomentumScrollEnd}
+            contentContainerStyle={{ minHeight: scrollEnabled ? scrollContentHeight : height }}
+            style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+            {...props}
+          >
+            <Pressable onPress={onOverlayPress}>
+              <View style={{ height: scrollEnabled ? scrollContentHeight : height }} />
+            </Pressable>
+          </ScrollView>
         </View>
-
-        {/* Transparent ScrollView on top captures manual scroll gestures */}
-        <ScrollView
-          ref={scrollRef}
-          scrollEnabled={scrollEnabled}
-          showsVerticalScrollIndicator={false}
-          scrollEventThrottle={16}
-          onScrollBeginDrag={onScrollBeginDrag}
-          onScroll={onScroll}
-          onScrollEndDrag={onScrollEndDrag}
-          onMomentumScrollBegin={onMomentumScrollBegin}
-          onMomentumScrollEnd={onMomentumScrollEnd}
-          contentContainerStyle={{ minHeight: scrollEnabled ? scrollContentHeight : height }}
-          style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
-          {...props}
-        >
-          <Pressable onPress={onOverlayPress}>
-            <View style={{ height: scrollEnabled ? scrollContentHeight : height }} />
-          </Pressable>
-        </ScrollView>
       </View>
     </Animated.View>
   );
