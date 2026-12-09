@@ -125,10 +125,8 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
   // position is still ahead of the active line, and resumes once playback catches up.
   const [userScrollOffset, setUserScrollOffset] = useState(0);
   const [isUserScrolling, setIsUserScrolling] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  // line index where the current browse session started (used only to decide whether
-  // the user is scrolling toward later lines or back toward earlier ones)
-  const browseAnchorRef = useRef(0);
+  // true only while the user's finger is on the scroll view (not during momentum)
+  const [isTouching, setIsTouching] = useState(false);
   // focal height is frozen while browsing so line changes don't shift the content
   const browseFocalHeightRef = useRef(0);
   const scrollRef = useRef<any>(null);
@@ -160,7 +158,7 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
       isUserScrollingRef.current = false;
       setUserScrollOffset(0);
       setIsUserScrolling(false);
-      setIsDragging(false);
+      setIsTouching(false);
     }
   }, [autoScroll]);
 
@@ -202,6 +200,8 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
   const slotH = Math.max(lineHeight, activeLineHeight);
   const [heightsVersion, setHeightsVersion] = useState(0);
   const heightsRef = useRef<number[]>([]);
+  const [containerHeight, setContainerHeight] = useState(height);
+  const viewHeight = containerHeight || height;
 
   const lrcIdRef = useRef(lrc);
   if (lrcIdRef.current !== lrc) {
@@ -233,7 +233,7 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
     ? browseFocalHeightRef.current
     : getHeight(activeIndex);
   // Anchor the focal line so its center sits at scrollToViewPosition.
-  const focalY = height * scrollToViewPosition - focalH / 2;
+  const focalY = viewHeight * scrollToViewPosition - focalH / 2;
 
   // Y position for each line in content coordinates. scrollOffset is the absolute
   // scroll position, so offset 0 shows the first line and offset totalH the last.
@@ -241,42 +241,73 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
     return focalY + (prefixSums[i] ?? 0) - scrollOffset;
   };
 
-  // Line nearest the viewport focal point for an absolute scroll offset.
-  const getScrolledIndex = (offset: number) => {
-    if (lrcLineList.length === 0) return 0;
-    const targetCenter = offset + focalH / 2;
-    let best = 0;
-    let bestDistance = Infinity;
-    for (let i = 0; i < lrcLineList.length; i++) {
-      const center = (prefixSums[i] ?? 0) + getHeight(i) / 2;
-      const distance = Math.abs(center - targetCenter);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = i;
-      }
-    }
-    return best;
+  // Manual-scroll rule: stay parked while the active line is inside the comfortable
+  // 10%..90% band. Once the user settles, auto-follow resumes only on the next active
+  // line change, and only if that line is outside the band — so scrolling the active
+  // line off-screen never snaps back instantly.
+  const getLineVisibility = (offset = scrollOffset, index = activeIndex) => {
+    const top = focalY + (prefixSums[index] ?? 0) - offset;
+    const bottom = top + getHeight(index);
+    const visibleTop = viewHeight * 0.1;
+    const visibleBottom = viewHeight * 0.9;
+    return {
+      top,
+      bottom,
+      visible: bottom >= visibleTop && top <= visibleBottom,
+    };
   };
 
-  const scrolledIndex = isUserScrolling ? getScrolledIndex(userScrollOffset) : activeIndex;
+  // active index last seen while parked; manual browsing only re-enables auto-follow
+  // when playback advances to a different active line.
+  const parkedActiveIndexRef = useRef(0);
+  // bumped on each resume so the spring layer animates the snap back instead of
+  // treating it as a reflow jump.
+  const [resumeVersion, setResumeVersion] = useState(0);
 
-  // Resume auto-align only when playback reaches a position the user browsed forward
-  // to, or when the user scrolls back to the active line. Scrolling backward stays put.
   useEffect(() => {
-    if (!autoScroll || !isUserScrolling || isDragging) return;
-    const browsingForward = scrolledIndex > browseAnchorRef.current;
-    const reachedByPlayback = browsingForward && currentIndex >= scrolledIndex;
-    const backAtActiveLine = scrolledIndex === currentIndex;
-    if (!reachedByPlayback && !backAtActiveLine) return;
+    if (!isUserScrolling || !autoScroll) {
+      parkedActiveIndexRef.current = activeIndex;
+      return;
+    }
+    // Keep the reference in sync during the gesture/momentum so only line changes
+    // that happen after the user settles can trigger a snap.
+    if (isTouching) {
+      parkedActiveIndexRef.current = activeIndex;
+      return;
+    }
+    if (currentIndex < 0) return;
+    // Wait for a new active lyric line before considering a snap.
+    if (currentIndex === parkedActiveIndexRef.current) return;
+    parkedActiveIndexRef.current = currentIndex;
+
+    // Keep the browsed position if the new active line is still inside the band.
+    const { visible } = getLineVisibility(scrollOffset, activeIndex);
+    if (visible) return;
+
     isUserScrollingRef.current = false;
     setUserScrollOffset(0);
     setIsUserScrolling(false);
-  }, [autoScroll, isUserScrolling, isDragging, scrolledIndex, currentIndex]);
+    // Animate the snap back rather than jumping.
+    setResumeVersion((v) => v + 1);
+  }, [
+    autoScroll,
+    isUserScrolling,
+    isTouching,
+    activeIndex,
+    currentIndex,
+    scrollOffset,
+    viewHeight,
+    heightsVersion,
+    lrcLineList.length,
+    focalY,
+  ]);
 
   // Keep the invisible native scroll view in sync with the auto-aligned offset so a
   // drag starts exactly where the lyrics currently are (and can then move both ways).
+  // Also guard with the ref: state can lag a frame behind the drag start, and a
+  // currentTime/autoOffset tick in that window must not snap the ScrollView back.
   useEffect(() => {
-    if (!scrollEnabled || isUserScrolling) return;
+    if (!scrollEnabled || isUserScrolling || isUserScrollingRef.current) return;
     scrollRef.current?.scrollTo({ y: autoOffset, animated: false });
   }, [autoOffset, scrollEnabled, isUserScrolling, heightsVersion]);
 
@@ -301,11 +332,11 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
 
   // Only an active-line change should trigger spring motion. Everything else
   // (height measurement, scroll offset, resize, seek, lyric reload) is a reflow and snaps.
-  const motionKey = `${lrc}|${currentIndex}`;
+  const motionKey = `${lrc}|${currentIndex}|${resumeVersion}`;
   const snapKey = [
     lrc,
     heightsVersion,
-    height,
+    viewHeight,
     scrollToViewPosition,
     fontScale,
     lineHeight,
@@ -323,13 +354,9 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
       // Fresh browse session: freeze the focal height and start from the live line.
       isUserScrollingRef.current = true;
       browseFocalHeightRef.current = getHeight(activeIndex);
-      browseAnchorRef.current = activeIndex;
       setUserScrollOffset(autoOffset);
-    } else {
-      // A new drag within the same session: compare against where this drag started.
-      browseAnchorRef.current = getScrolledIndex(userScrollOffset);
     }
-    setIsDragging(true);
+    setIsTouching(true);
     setIsUserScrolling(true);
   };
 
@@ -341,26 +368,28 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
 
   const onScrollEndDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!scrollEnabled || !isUserScrollingRef.current) return;
-    setUserScrollOffset(e.nativeEvent.contentOffset.y);
-    // Wait briefly for momentum to begin; unlocking here would cancel the fling.
+    const offset = e.nativeEvent.contentOffset.y;
+    setUserScrollOffset(offset);
+    // Fallback: if no momentum events arrive, unlock after a short delay.
     clearDragEndTimer();
     dragEndTimer.current = setTimeout(() => {
       dragEndTimer.current = null;
-      setIsDragging(false);
-    }, 120);
+      setIsTouching(false);
+    }, 150);
   };
 
   const onMomentumScrollBegin = () => {
     if (!scrollEnabled || !isUserScrollingRef.current) return;
     clearDragEndTimer();
-    setIsDragging(true);
+    setIsTouching(true);
   };
 
   const onMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!scrollEnabled || !isUserScrollingRef.current) return;
     clearDragEndTimer();
-    setUserScrollOffset(e.nativeEvent.contentOffset.y);
-    setIsDragging(false);
+    const offset = e.nativeEvent.contentOffset.y;
+    setUserScrollOffset(offset);
+    setIsTouching(false);
   };
 
   // The gesture ScrollView sits above the lyric layer, so its Pressable receives all
@@ -511,11 +540,17 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
   });
 
   // Scroll range for manual browsing: the full lyric list plus one viewport.
-  const scrollContentHeight = Math.max(height, totalH + height);
+  const scrollContentHeight = Math.max(viewHeight, totalH + viewHeight);
 
   return (
     <Animated.View style={animatedStyle}>
-      <View style={[{ height, overflow: "hidden" }, style]}>
+      <View
+        style={[{ height, overflow: "hidden" }, style]}
+        onLayout={(e) => {
+          const h = e.nativeEvent.layout.height;
+          if (h && Math.abs(h - containerHeight) > 0.5) setContainerHeight(h);
+        }}
+      >
         {/* Inner content box respects padding from `style` (absolute children fill this box). */}
         <View style={{ flex: 1 }}>
           {/* Visual spring-positioned lines */}
@@ -568,12 +603,12 @@ const SpringLyric = React.forwardRef<LrcProps, Props>(function SpringLyric(
             onScrollEndDrag={onScrollEndDrag}
             onMomentumScrollBegin={onMomentumScrollBegin}
             onMomentumScrollEnd={onMomentumScrollEnd}
-            contentContainerStyle={{ minHeight: scrollEnabled ? scrollContentHeight : height }}
+            contentContainerStyle={{ minHeight: scrollEnabled ? scrollContentHeight : viewHeight }}
             style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
             {...props}
           >
             <Pressable onPress={onOverlayPress}>
-              <View style={{ height: scrollEnabled ? scrollContentHeight : height }} />
+              <View style={{ height: scrollEnabled ? scrollContentHeight : viewHeight }} />
             </Pressable>
           </ScrollView>
         </View>
