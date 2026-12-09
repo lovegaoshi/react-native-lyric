@@ -11,7 +11,7 @@ import useTimer from "./time";
 
 export default function App() {
   const { currentMillisecond, setCurrentMillisecond, reset, play, pause } =
-    useTimer(1);
+    useTimer(5);
   return (
     <View style={styles.container}>
       <Text style={styles.paragraph}>current time: {currentMillisecond}</Text>
@@ -21,6 +21,7 @@ export default function App() {
         <Button title="pause" onPress={pause} />
       </View>
       <Lrc
+        spring
         lrc={lrc}
         currentTime={currentMillisecond}
         autoScroll
