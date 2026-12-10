@@ -17,9 +17,10 @@
  * `SpringLyric`. The module is loaded lazily on first use and the result
  * (including a failed load) is cached, so the check runs at most once.
  *
- * Note for Metro users: Metro resolves static `require` calls at bundle
- * time, so apps that do not install either Skia package may need to stub
- * both names in their metro config — see the README ("Skia renderer"
+ * Note for Metro users: the requires above are string literals in
+ * try/catch (Metro rejects dynamic requires). On Metro versions that
+ * fail bundle-time resolution for a missing optional package, stub the
+ * absent name(s) in your metro config — see the README ("Skia renderer"
  * section).
  */
 
@@ -73,16 +74,29 @@ function looksUsable(mod: unknown): mod is SkiaModule {
   return "ParagraphBuilder" in skia && "Shader" in skia && "Paint" in skia;
 }
 
+function tryLoad(packageName: SkiaPackageName): SkiaModule | null {
+  try {
+    // NOTE: both requires must stay string literals. Metro statically
+    // collects `require` calls and rejects dynamic ones ("Dynamic
+    // require ... not supported by Metro"), so the candidate name
+    // cannot be passed through a variable here.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = (
+      packageName === "react-native-skia"
+        ? require("react-native-skia")
+        : require("@shopify/react-native-skia")
+    ) as unknown;
+    return looksUsable(mod) ? mod : null;
+  } catch {
+    return null;
+  }
+}
+
 function loadSkiaInternal(): LoadedSkia | null {
   for (const packageName of SKIA_PACKAGE_NAMES) {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const mod = require(packageName) as unknown;
-      if (looksUsable(mod)) {
-        return { module: mod, packageName };
-      }
-    } catch {
-      // not installed (or failed to load) — try the next name
+    const mod = tryLoad(packageName);
+    if (mod != null) {
+      return { module: mod, packageName };
     }
   }
   return null;

@@ -110,12 +110,14 @@ Skia-mode caveats:
   props to style the text instead.
 - `useSkia` only affects spring mode; the default (`LegendList`) renderer
   still uses masked views for karaoke.
-- Metro resolves static `require` calls at bundle time. If you do **not**
-  install either Skia package, stub both names in your metro config so
-  bundling succeeds, e.g.
+- The detection uses literal `require` calls in try/catch (Metro rejects
+  dynamic requires). Expo Metro has `allowOptionalDependencies` on by
+  default, so a missing name bundles fine (the require throws at runtime
+  and is caught). Bare Metro defaults it off: either enable
+  `transformer.allowOptionalDependencies` in your metro config or stub
+  the absent name(s) via
   `resolver.extraNodeModules: { 'react-native-skia': require.resolve('./skia-stub.js'), '@shopify/react-native-skia': require.resolve('./skia-stub.js') }`
-  with `module.exports = {}` in the stub. This is only needed when Skia is
-  absent; apps that install Skia need no configuration.
+  with `module.exports = {}` in the stub.
 
 ### `lyric` Props
 
