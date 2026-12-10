@@ -3,6 +3,13 @@ export { KaraokeMode } from "./constant";
 export { default as Lrc } from "./components/Lyric";
 export { default as parser } from './util/parser/parser';
 export { default as SpringLyric } from "./components/SpringLyric";
+export { default as SpringLyricSkia } from "./components/SpringLyricSkia";
+export { default as SpringLyricReanimated } from "./components/SpringLyricReanimated";
+export { isSkiaAvailable, loadSkia } from "./util/skia";
+export type {
+  SpringLyricProps,
+  SpringLyricRef,
+} from "./components/SpringLyricProps";
 export { getPosYSpringConfig, getStaggerDelayMs } from "./util/spring";
 export { default as parseLrc } from "./util/parser/parseLrc";
 export { default as parseKrc } from "./util/parser/parseKrc";

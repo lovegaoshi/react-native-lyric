@@ -30,6 +30,7 @@
     "@legendapp/list": "^3.6.0",
     "@react-native-community/eslint-config": "^2.0.0",
     "@react-native-masked-view/masked-view": "^0.3.1",
+    "@shopify/react-native-skia": "2.14.0",
     "@types/jest": "^26.0.0",
     "@types/react": "18.3.20",
     "eslint": "^7.2.0",
@@ -47,10 +48,16 @@
   "peerDependencies": {
     "@legendapp/list": "*",
     "@react-native-masked-view/masked-view": "^0.3.1",
+    "@shopify/react-native-skia": "*",
     "react": "*",
     "react-native": "*",
     "react-native-reanimated": "*",
     "react-native-worklets": "*"
+  },
+  "peerDependenciesMeta": {
+    "@shopify/react-native-skia": {
+      "optional": true
+    }
   },
   "dependencies": {},
   "packageManager": "yarn@1.22.22+sha1.ac34549e6aa8e7ead463a7407e1c7390f61a6610"

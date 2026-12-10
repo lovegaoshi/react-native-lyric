@@ -72,10 +72,51 @@ output for the same source. The TTML round-trip collapses whitespace
 and drops word timing. Its return type `AmllLyricLine` is
 structurally identical to AMLL's `LyricLine`.
 
+### Spring renderer: Reanimated or Skia
+
+`SpringLyric` (used when `spring` is set on `Lrc`) has two interchangeable
+implementations:
+
+- **Reanimated** (default): lines are React Native views animated with
+  Reanimated springs. Supports custom `lineRenderer`s.
+- **Skia**: lines are drawn as paragraphs on a single
+  [`@shopify/react-native-skia`](https://shopify.github.io/react-native-skia/)
+  `Canvas`; spring offsets are applied as Skia group transforms, and the
+  karaoke sweep is a `LinearGradient` painted into the text (per word for
+  real karaoke lines, per line for fake karaoke) instead of masked views.
+
+Enable Skia with the `useSkia` flag:
+
+```tsx
+<Lrc spring useSkia lrc={lrc} currentTime={currentTime} karaokeMode={KaraokeMode.Karaoke} />
+```
+
+`@shopify/react-native-skia` is an **optional** peer dependency. The package
+checks for it at runtime (`isSkiaAvailable()` is exported for convenience):
+if Skia is not installed, `useSkia` silently falls back to the Reanimated
+implementation. You can also import either implementation directly:
+`SpringLyricSkia` / `SpringLyricReanimated`.
+
+Skia-mode caveats:
+
+- Text is rendered natively by Skia, so a custom `lineRenderer` is ignored
+  (a dev warning is logged). Use the Skia-only `fontFamily` / `fontWeight`
+  props to style the text instead.
+- `useSkia` only affects spring mode; the default (`LegendList`) renderer
+  still uses masked views for karaoke.
+- Metro resolves static `require` calls at bundle time. If you do **not**
+  install Skia, stub it in your metro config so bundling succeeds, e.g.
+  `resolver.extraNodeModules: { '@shopify/react-native-skia': require.resolve('./skia-stub.js') }`
+  with `module.exports = {}` in the stub. This is only needed when Skia is
+  absent; apps that install Skia need no configuration.
+
 ### `lyric` Props
 
 | prop                      | description                                                                          | type                                                                                                             | default                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| spring                    | use the spring-animated renderer instead of the default list                         | boolean                                                                                                          | false                                                                                                                            |
+| useSkia                   | spring mode only: use the Skia renderer (falls back to Reanimated without Skia)        | boolean                                                                                                          | false                                                                                                                            |
+| fontFamily / fontWeight   | spring + Skia mode only: text font family / weight (100-900)                           | string / number                                                                                                  | system font / 400                                                                                                                |
 | lrc                       | lrc string                                                                           | string                                                                                                           | required                                                                                                                         |
 | lineRenderer              | lrc line render method                                                               | ({ lrcLine: { id: string, millisecond: number, content: string }, index: number, active: boolean }) => ReactNode | ({ lrcLine: { content }, active }) => (<Text style={{ textAlign: 'center', color: active ? 'green' : '#666' }}>{content}</Text>) |
 | currentTime               | current time                                                                         | number, **millisecond**                                                                                          | 0                                                                                                                                |

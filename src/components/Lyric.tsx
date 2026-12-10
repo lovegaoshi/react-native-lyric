@@ -37,6 +37,15 @@ import SpringLyric from "./SpringLyric";
 interface Props extends LrcCommonProps {
   /** enable Apple-Music-like spring scrolling motion */
   spring?: boolean;
+  /**
+   * spring mode only: use the Skia implementation of `SpringLyric`
+   * (falls back to Reanimated when `@shopify/react-native-skia` is absent)
+   */
+  useSkia?: boolean;
+  /** spring + Skia mode only: font family for Skia-rendered text */
+  fontFamily?: string;
+  /** spring + Skia mode only: font weight (100-900) for Skia-rendered text */
+  fontWeight?: number;
   /** when using spring mode: allow manual scrolling (default: true) */
   scrollEnabled?: boolean;
   /** lrc string */
@@ -84,6 +93,9 @@ interface LrcProps {
 const Lrc = React.forwardRef<LrcProps, Props>(function Lrc(
   {
     spring = false,
+    useSkia = true,
+    fontFamily,
+    fontWeight,
     scrollEnabled = true,
     lrc,
     lineRenderer = DefaultLineRenderer,
@@ -143,6 +155,9 @@ const Lrc = React.forwardRef<LrcProps, Props>(function Lrc(
         lapsedAsActiveColor={lapsedAsActiveColor}
         scrollToViewPosition={scrollToViewPosition}
         lyricPaddingHorizontal={lyricPaddingHorizontal}
+        useSkia={useSkia}
+        fontFamily={fontFamily}
+        fontWeight={fontWeight}
         lrcLineList={lrcLineList}
         {...props}
       />
