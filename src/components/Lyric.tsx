@@ -39,7 +39,7 @@ interface Props extends LrcCommonProps {
   spring?: boolean;
   /**
    * spring mode only: use the Skia implementation of `SpringLyric`
-   * (falls back to Reanimated when `@shopify/react-native-skia` is absent)
+   * (falls back to Reanimated when `react-native-skia` (v3) / `@shopify/react-native-skia` (v2) is absent)
    */
   useSkia?: boolean;
   /** spring + Skia mode only: font family for Skia-rendered text */

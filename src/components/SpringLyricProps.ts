@@ -48,7 +48,7 @@ export interface SpringLyricProps extends LrcCommonProps {
   lrcLineList: LrcLine[];
   /**
    * Enable the Skia implementation of `SpringLyric`. Defaults to `false`
-   * (Reanimated). When `true` but `@shopify/react-native-skia` is not
+   * (Reanimated). When `true` but `react-native-skia` (v3) / `@shopify/react-native-skia` (v2) is not
    * installed, the Reanimated implementation is used as a fallback.
    */
   useSkia?: boolean;

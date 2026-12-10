@@ -14,12 +14,10 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import type {
-  FontWeight as SkiaFontWeight,
-  SkPaint,
-  SkParagraph,
-  TileMode as SkiaTileMode,
-} from "@shopify/react-native-skia";
+// No direct Skia package imports in this file (not even type-only): the
+// module is loaded at runtime by `loadSkia()` (v3 `react-native-skia`
+// first, then v2 `@shopify/react-native-skia`), and the few types needed
+// below are derived from that module type so v3-only apps typecheck.
 import Animated, {
   useAnimatedStyle,
   useDerivedValue,
@@ -46,6 +44,17 @@ import { getPosYSpringConfig, getStaggerDelayMs } from "../util/spring";
 import { loadSkia, type SkiaModule } from "../util/skia";
 
 type SkiaApi = NonNullable<SkiaModule>;
+type SkiaParagraphBuilder = ReturnType<
+  SkiaApi["Skia"]["ParagraphBuilder"]["Make"]
+>;
+type SkParagraph = ReturnType<SkiaParagraphBuilder["build"]>;
+type SkPaint = ReturnType<SkiaApi["Skia"]["Paint"]>;
+type SkiaFontWeight = NonNullable<
+  Parameters<SkiaParagraphBuilder["pushStyle"]>[0]["fontStyle"]
+>["weight"];
+type SkiaTileMode = Parameters<
+  SkiaApi["Skia"]["Shader"]["MakeLinearGradient"]
+>[4];
 
 interface BuiltParagraph {
   paragraph: SkParagraph;

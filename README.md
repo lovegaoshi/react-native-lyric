@@ -80,10 +80,11 @@ implementations:
 - **Reanimated** (default): lines are React Native views animated with
   Reanimated springs. Supports custom `lineRenderer`s.
 - **Skia**: lines are drawn as paragraphs on a single
-  [`@shopify/react-native-skia`](https://shopify.github.io/react-native-skia/)
+  [`react-native-skia`](https://shopify.github.io/react-native-skia/)
   `Canvas`; spring offsets are applied as Skia group transforms, and the
-  karaoke sweep is a `LinearGradient` painted into the text (per word for
-  real karaoke lines, per line for fake karaoke) instead of masked views.
+  karaoke sweep is a `LinearGradient` painted into the text (line-wide
+  for real karaoke lines, per line for fake karaoke) instead of masked
+  views.
 
 Enable Skia with the `useSkia` flag:
 
@@ -91,11 +92,16 @@ Enable Skia with the `useSkia` flag:
 <Lrc spring useSkia lrc={lrc} currentTime={currentTime} karaokeMode={KaraokeMode.Karaoke} />
 ```
 
-`@shopify/react-native-skia` is an **optional** peer dependency. The package
-checks for it at runtime (`isSkiaAvailable()` is exported for convenience):
-if Skia is not installed, `useSkia` silently falls back to the Reanimated
+Skia is an **optional** peer dependency, under either published name:
+`react-native-skia` (v3) is tried first, then
+`@shopify/react-native-skia` (v2 — the version bundled with Expo Go, so
+Expo Go apps keep working). The drawing API used here is the same in
+both. The package checks at runtime (`isSkiaAvailable()` /
+`getSkiaPackageName()` are exported for convenience): if neither is
+installed, `useSkia` silently falls back to the Reanimated
 implementation. You can also import either implementation directly:
-`SpringLyricSkia` / `SpringLyricReanimated`.
+`SpringLyricSkia` / `SpringLyricReanimated`. (Don't install both names
+in one app — they ship the same native module.)
 
 Skia-mode caveats:
 
@@ -105,8 +111,9 @@ Skia-mode caveats:
 - `useSkia` only affects spring mode; the default (`LegendList`) renderer
   still uses masked views for karaoke.
 - Metro resolves static `require` calls at bundle time. If you do **not**
-  install Skia, stub it in your metro config so bundling succeeds, e.g.
-  `resolver.extraNodeModules: { '@shopify/react-native-skia': require.resolve('./skia-stub.js') }`
+  install either Skia package, stub both names in your metro config so
+  bundling succeeds, e.g.
+  `resolver.extraNodeModules: { 'react-native-skia': require.resolve('./skia-stub.js'), '@shopify/react-native-skia': require.resolve('./skia-stub.js') }`
   with `module.exports = {}` in the stub. This is only needed when Skia is
   absent; apps that install Skia need no configuration.
 

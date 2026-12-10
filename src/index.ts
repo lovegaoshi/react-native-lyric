@@ -5,7 +5,7 @@ export { default as parser } from './util/parser/parser';
 export { default as SpringLyric } from "./components/SpringLyric";
 export { default as SpringLyricSkia } from "./components/SpringLyricSkia";
 export { default as SpringLyricReanimated } from "./components/SpringLyricReanimated";
-export { isSkiaAvailable, loadSkia } from "./util/skia";
+export { getSkiaPackageName, isSkiaAvailable, loadSkia } from "./util/skia";
 export type {
   SpringLyricProps,
   SpringLyricRef,

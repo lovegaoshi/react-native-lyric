@@ -1,43 +1,103 @@
 /**
- * Optional `@shopify/react-native-skia` detection.
+ * Optional Skia detection, covering both published package names:
  *
- * Skia is an optional peer dependency of this package: when it is not
- * installed (the `require` below throws), callers fall back to the
- * Reanimated implementation of `SpringLyric`. The module is loaded lazily
- * on first use and the result (including a failed load) is cached, so the
- * check runs at most once.
+ * 1. `react-native-skia` — v3 (the Shopify scope was dropped in v3;
+ *    `@shopify/react-native-skia` stops at 2.14).
+ * 2. `@shopify/react-native-skia` — v2, still bundled with Expo Go, so
+ *    Expo Go apps keep working through the v2 name.
+ *
+ * The drawing API used by this package (Canvas/Group/Paragraph, the
+ * imperative `Skia` object, shaders and paints) is the same in v2 and
+ * v3, so the loaded module is used interchangeably; `SkiaModule` below
+ * is typed against the v2 package (the devDependency used for
+ * typechecking here) and v3 modules are cast to it.
+ *
+ * Skia is an optional peer dependency: when neither package is installed
+ * (or loads), callers fall back to the Reanimated implementation of
+ * `SpringLyric`. The module is loaded lazily on first use and the result
+ * (including a failed load) is cached, so the check runs at most once.
  *
  * Note for Metro users: Metro resolves static `require` calls at bundle
- * time, so apps that do not install Skia may need to stub the module in
- * their metro config — see the README ("Skia renderer" section).
+ * time, so apps that do not install either Skia package may need to stub
+ * both names in their metro config — see the README ("Skia renderer"
+ * section).
  */
 
-// Type-only reference to the optional peer. It is erased at runtime; the
+// Type-only reference to the v2 peer. It is erased at runtime; the
 // ts-ignore keeps type checking working in apps that have not installed
 // Skia (where the imported type simply resolves to `any`).
 // @ts-ignore - optional peer dependency, may not be installed
 export type SkiaModule = typeof import("@shopify/react-native-skia");
 
-let cachedSkia: SkiaModule | null | undefined;
+/** Package names tried, in order, when loading Skia. */
+export const SKIA_PACKAGE_NAMES = [
+  "react-native-skia",
+  "@shopify/react-native-skia",
+] as const;
+
+export type SkiaPackageName = (typeof SKIA_PACKAGE_NAMES)[number];
+
+interface LoadedSkia {
+  module: SkiaModule;
+  packageName: SkiaPackageName;
+}
+
+let cachedSkia: LoadedSkia | null | undefined;
 
 /**
- * Loads `@shopify/react-native-skia` if it is installed, otherwise returns
- * `null`. The result is cached after the first call.
+ * Minimal shape check: a usable Skia module must expose the `Skia`
+ * imperative object (with the factories this package uses) and the
+ * `Canvas` component. This rejects empty Metro stubs and unrelated
+ * modules that happen to resolve under these names.
+ */
+function looksUsable(mod: unknown): mod is SkiaModule {
+  if (mod == null || typeof mod !== "object") return false;
+  const m = mod as Record<string, unknown>;
+  if (!("Canvas" in m)) return false;
+  const skia = m.Skia as Record<string, unknown> | undefined;
+  if (skia == null || typeof skia !== "object") return false;
+  return "ParagraphBuilder" in skia && "Shader" in skia && "Paint" in skia;
+}
+
+function loadSkiaInternal(): LoadedSkia | null {
+  for (const packageName of SKIA_PACKAGE_NAMES) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require(packageName) as unknown;
+      if (looksUsable(mod)) {
+        return { module: mod, packageName };
+      }
+    } catch {
+      // not installed (or failed to load) — try the next name
+    }
+  }
+  return null;
+}
+
+/**
+ * Loads Skia if installed — `react-native-skia` (v3) first, then
+ * `@shopify/react-native-skia` (v2) — otherwise returns `null`. The
+ * result is cached after the first call.
  */
 export function loadSkia(): SkiaModule | null {
   if (cachedSkia !== undefined) {
-    return cachedSkia;
+    return cachedSkia?.module ?? null;
   }
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    cachedSkia = require("@shopify/react-native-skia") as SkiaModule;
-  } catch {
-    cachedSkia = null;
-  }
-  return cachedSkia;
+  cachedSkia = loadSkiaInternal();
+  return cachedSkia?.module ?? null;
 }
 
-/** Whether `@shopify/react-native-skia` is installed and loadable. */
+/**
+ * Name of the Skia package that was loaded (`"react-native-skia"` for
+ * v3, `"@shopify/react-native-skia"` for v2), or `null` if neither is
+ * installed. Useful for diagnostics.
+ */
+export function getSkiaPackageName(): SkiaPackageName | null {
+  loadSkia();
+  return cachedSkia?.packageName ?? null;
+}
+
+/** Whether a usable Skia package (v3 or v2) is installed and loadable. */
 export function isSkiaAvailable(): boolean {
   return loadSkia() != null;
 }

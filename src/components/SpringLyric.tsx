@@ -10,7 +10,7 @@ import { isSkiaAvailable } from "../util/skia";
 /**
  * Lazily-resolved Skia implementation. The Skia module is only required
  * (via `src/util/skia.ts`) when the `useSkia` flag is set and Skia is
- * installed, so apps without `@shopify/react-native-skia` transparently
+ * installed, so apps without `react-native-skia` (v3) / `@shopify/react-native-skia` (v2) transparently
  * fall back to the Reanimated implementation.
  *
  * The require is deferred to render time (and the availability check is
@@ -43,7 +43,7 @@ function loadSpringLyricSkia() {
  *   natively by Skia, so `lineRenderer` is ignored in this mode (use
  *   `fontFamily`/`fontWeight` instead).
  *
- * If `useSkia` is set but `@shopify/react-native-skia` is not installed,
+ * If `useSkia` is set but `react-native-skia` (v3) / `@shopify/react-native-skia` (v2) is not installed,
  * the Reanimated implementation is used as a fallback.
  */
 // @ts-expect-error
