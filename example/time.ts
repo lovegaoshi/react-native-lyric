@@ -1,6 +1,16 @@
 import { useEffect, useState, useCallback } from "react";
+import type { Dispatch, SetStateAction } from "react";
 
-function useTimer(speed = 1) {
+export interface UseTimerReturn {
+  currentMillisecond: number;
+  setCurrentMillisecond: Dispatch<SetStateAction<number>>;
+  reset: () => void;
+  paused: boolean;
+  play: () => void;
+  pause: () => void;
+}
+
+function useTimer(speed: number = 1): UseTimerReturn {
   const [paused, setPaused] = useState(false);
   const play = useCallback(() => setPaused(false), []);
   const pause = useCallback(() => setPaused(true), []);
