@@ -65,3 +65,6 @@ lib/
 
 .jest/
 tests/lrs/*
+example/.yarn/install-state.gz
+example/.pnp.cjs
+example/.pnp.loader.mjs
