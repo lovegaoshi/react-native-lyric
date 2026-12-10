@@ -1,9 +1,12 @@
-import { Source } from "./parseHelper";
 import parseLrc from "./parseLrc";
 import parseKrc from "./parseKrc";
 import parseQrc from "./parseQrc";
 import parseYrc from "./parseYrc";
 import parseYTxml from "./parseYTxml";
+import type { LrcLine } from "../../constant";
+import { Source } from "./parseHelper";
+
+export type { LrcLine };
 
 export default (lrc: string, showUnformatted = true, source?: Source) => {
   const parse = () => {

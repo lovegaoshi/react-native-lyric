@@ -23,8 +23,12 @@ export default (
       }))
     : sortedLrcs.map((lrcLine, i) => ({
         ...lrcLine,
+        // Last line has no next line: leave duration undefined instead of NaN
+        // (`undefined - millisecond` would be NaN).
         duration:
           lrcLine.duration ??
-          lrcLineList[i + 1]?.millisecond - lrcLine.millisecond,
+          (sortedLrcs[i + 1]
+            ? sortedLrcs[i + 1].millisecond - lrcLine.millisecond
+            : undefined),
       }));
 };
