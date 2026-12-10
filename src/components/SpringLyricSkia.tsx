@@ -226,7 +226,10 @@ function buildParagraph(
  * paragraph used as a Mask does not take effect).
  *
  * `band` is the half-width of the blend/highlight zone as a fraction
- * of the text extent; increase it for a softer, wider sweep.
+ * of the text extent; increase it for a softer, wider sweep. The band
+ * and highlight fade out as progress approaches 0 or 1, so the sweep
+ * is fully solid off before the line starts and fully solid on once
+ * the last word has finished (no lingering gradient on the tail).
  */
 function makeKaraokeGradientPaint(
   skia: SkiaApi,
@@ -243,14 +246,22 @@ function makeKaraokeGradientPaint(
   const tileMode = ((skia.TileMode as unknown as Record<string, number> | undefined)
     ?.Clamp ?? 0) as SkiaTileMode;
 
+  // Fade the band/highlight to nothing at both ends: at p=0 the stops
+  // collapse so everything past the origin is off-color, and at p=1
+  // everything before the end is on-color (fully solid either way,
+  // with no pop — the glow ramps in/out over one band width).
+  const fade = band > 0 ? clamp01(Math.min(p, 1 - p) / band) : 1;
+  const b = band * fade;
+
   const on = skia.Skia.Color(karaokeOnColor);
   // Lighten the on color toward white for the leading-edge highlight.
   // If the on color is already near-white the highlight collapses to
   // the on color and only the wide blend band remains visible.
+  const highlightAmount = 0.55 * fade;
   const highlight = Float32Array.of(
-    on[0] + (1 - on[0]) * 0.55,
-    on[1] + (1 - on[1]) * 0.55,
-    on[2] + (1 - on[2]) * 0.55,
+    on[0] + (1 - on[0]) * highlightAmount,
+    on[1] + (1 - on[1]) * highlightAmount,
+    on[2] + (1 - on[2]) * highlightAmount,
     on[3] ?? 1,
   );
 
@@ -265,7 +276,7 @@ function makeKaraokeGradientPaint(
         skia.Skia.Color(karaokeOffColor),
         skia.Skia.Color(karaokeOffColor),
       ],
-      [0, clamp01(p - band), p, clamp01(p + band), 1],
+      [0, clamp01(p - b), p, clamp01(p + b), 1],
       tileMode,
     ),
   );
