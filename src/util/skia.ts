@@ -9,8 +9,8 @@
  * The drawing API used by this package (Canvas/Group/Paragraph, the
  * imperative `Skia` object, shaders and paints) is the same in v2 and
  * v3, so the loaded module is used interchangeably; `SkiaModule` below
- * is typed against the v2 package (the devDependency used for
- * typechecking here) and v3 modules are cast to it.
+ * resolves to the v3 types when `react-native-skia` is installed, else
+ * the v2 types (else `any`).
  *
  * Skia is an optional peer dependency: when neither package is installed
  * (or loads), callers fall back to the Reanimated implementation of
@@ -23,11 +23,25 @@
  * section).
  */
 
-// Type-only reference to the v2 peer. It is erased at runtime; the
-// ts-ignore keeps type checking working in apps that have not installed
-// Skia (where the imported type simply resolves to `any`).
+// Type-only references to the optional peers (v3 preferred, then v2).
+// Erased at runtime; the ts-ignores keep typechecking working in apps
+// that have not installed either package (the missing import then
+// resolves to `any`, which the conditional below detects).
 // @ts-ignore - optional peer dependency, may not be installed
-export type SkiaModule = typeof import("@shopify/react-native-skia");
+import type * as SkiaV3Module from "react-native-skia";
+// @ts-ignore - optional peer dependency, may not be installed
+import type * as SkiaV2Module from "@shopify/react-native-skia";
+
+/** `true` iff `T` is `any` (detects a suppressed missing-module import). */
+type IsAny<T> = 0 extends 1 & T ? true : false;
+
+/**
+ * The Skia module type: v3 (`react-native-skia`) when installed, else
+ * v2 (`@shopify/react-native-skia`), else `any`.
+ */
+export type SkiaModule = IsAny<typeof SkiaV3Module> extends true
+  ? typeof SkiaV2Module
+  : typeof SkiaV3Module;
 
 /** Package names tried, in order, when loading Skia. */
 export const SKIA_PACKAGE_NAMES = [
