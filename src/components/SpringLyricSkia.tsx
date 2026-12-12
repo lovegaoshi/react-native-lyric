@@ -1177,15 +1177,22 @@ const SpringLyricSkiaImpl = React.forwardRef<SpringLyricRef, Props & { skia: Ski
 
     return (
       <Animated.View style={animatedStyle}>
-        <View
-          style={[{ height, overflow: "hidden" }, style]}
-          onLayout={(e) => {
-            const { width: w, height: h } = e.nativeEvent.layout;
-            if (w && Math.abs(w - containerWidth) > 0.5) setContainerWidth(w);
-            if (h && Math.abs(h - containerHeight) > 0.5) setContainerHeight(h);
-          }}
-        >
-          <View style={{ flex: 1 }}>
+        <View style={[{ height, overflow: "hidden" }, style]}>
+          {/* Measure the inner content box, not the outer view: the Canvas
+              fills this box, so any padding/border in `style` must not count
+              toward `containerWidth`. Measuring the outer view inflated the
+              paragraph layout width (words that should wrap stayed on one
+              line) and shifted centered/right-aligned text right by half /
+              all of the horizontal padding, while left-aligned text (anchored
+              at `padH` in Canvas coords) coincidentally stayed correct. */}
+          <View
+            style={{ flex: 1 }}
+            onLayout={(e) => {
+              const { width: w, height: h } = e.nativeEvent.layout;
+              if (w && Math.abs(w - containerWidth) > 0.5) setContainerWidth(w);
+              if (h && Math.abs(h - containerHeight) > 0.5) setContainerHeight(h);
+            }}
+          >
             <Canvas
               pointerEvents="none"
               style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
